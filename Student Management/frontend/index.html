@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusTenant — Multi-Tenant College Management System</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">CT</div>
+        <div>
+          <h1 class="brand-title">CampusTenant</h1>
+          <p class="brand-subtitle">Multi-Tenant College Management System</p>
+        </div>
+      </div>
+
+      <div class="topbar-status">
+        <span id="mode-badge" class="badge badge-neutral">Detecting mode…</span>
+        <span id="db-badge" class="badge badge-neutral">Checking PostgreSQL…</span>
+        <div id="session-pill" class="session-pill" hidden>
+          <span id="session-user-label" class="session-user"></span>
+          <span id="session-role-badge" class="badge badge-role"></span>
+          <span id="session-tenant-badge" class="badge badge-tenant"></span>
+          <button id="logout-btn" type="button" class="btn btn-ghost btn-sm">Log out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <!-- Auth Section -->
+    <section id="auth-view" class="auth-layout" aria-labelledby="auth-heading">
+      <div class="auth-hero card">
+        <h2 id="auth-heading">Multi-Tenant Academic Portal</h2>
+        <p id="mode-description" class="muted">
+          Manage students, teaching staff, and college organizations across ABC College, XYZ College, and PQR College.
+        </p>
+
+        <div class="demo-box">
+          <h3>Quick Demo Accounts <span class="muted">(Password: <code>Password@123</code>)</span></h3>
+          <p class="hint">Click any account below to prefill Sign In:</p>
+          <div id="demo-accounts-grid" class="demo-grid">
+            <button type="button" class="demo-chip" data-username="rahul">
+              <strong>rahul</strong><span>Admin · ABC College</span>
+            </button>
+            <button type="button" class="demo-chip" data-username="amit">
+              <strong>amit</strong><span>Teacher · ABC College</span>
+            </button>
+            <button type="button" class="demo-chip" data-username="priya">
+              <strong>priya</strong><span>Student · ABC College</span>
+            </button>
+            <button type="button" class="demo-chip" data-username="karan">
+              <strong>karan</strong><span>Admin · XYZ College</span>
+            </button>
+            <button type="button" class="demo-chip" data-username="meera">
+              <strong>meera</strong><span>Teacher · XYZ College</span>
+            </button>
+            <button type="button" class="demo-chip" data-username="vikram">
+              <strong>vikram</strong><span>Admin · PQR College</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-card card">
+        <div class="tabs" role="tablist" aria-label="Authentication options">
+          <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="panel-login" class="tab-btn is-active">
+            Sign In
+          </button>
+          <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="panel-register" class="tab-btn">
+            Create Account
+          </button>
+        </div>
+
+        <!-- Login Form -->
+        <div id="panel-login" role="tabpanel" aria-labelledby="tab-login">
+          <form id="login-form" novalidate aria-labelledby="login-form-title">
+            <h3 id="login-form-title" class="form-title">Sign in to your college</h3>
+            <div id="login-error-banner" class="alert alert-error" role="alert" hidden></div>
+
+            <div class="field">
+              <label for="login-username">Username or Email <span aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="login-username"
+                name="username"
+                required
+                autocomplete="username"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                enterkeyhint="next"
+                data-error="login-username-error"
+              >
+              <div id="login-username-error" class="error-msg">
+                <span role="img" aria-label="Error">⚠</span> Enter your username or email address.
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="login-password">Password <span aria-hidden="true">*</span></label>
+              <div class="password-wrap">
+                <input
+                  type="password"
+                  id="login-password"
+                  name="password"
+                  required
+                  autocomplete="current-password"
+                  enterkeyhint="done"
+                  data-error="login-password-error"
+                >
+                <button
+                  type="button"
+                  id="toggle-login-password"
+                  class="btn-toggle-pw"
+                  aria-pressed="false"
+                  aria-label="Show password"
+                >Show</button>
+              </div>
+              <div id="login-password-error" class="error-msg">
+                <span role="img" aria-label="Error">⚠</span> Enter your password.
+              </div>
+            </div>
+
+            <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">Sign In</button>
+          </form>
+        </div>
+
+        <!-- Registration Form -->
+        <div id="panel-register" role="tabpanel" aria-labelledby="tab-register" hidden>
+          <form id="register-form" novalidate aria-labelledby="register-form-title">
+            <h3 id="register-form-title" class="form-title">Register a college account</h3>
+            <div id="register-error-banner" class="alert alert-error" role="alert" hidden></div>
+
+            <div class="field">
+              <label for="reg-fullname">Full Name <span aria-hidden="true">*</span></label>
+              <span id="reg-fullname-hint" class="hint">Enter your full name (2–120 characters).</span>
+              <input
+                type="text"
+                id="reg-fullname"
+                name="full_name"
+                required
+                minlength="2"
+                maxlength="120"
+                autocomplete="name"
+                aria-describedby="reg-fullname-hint"
+                enterkeyhint="next"
+                data-error="reg-fullname-error"
+              >
+              <div id="reg-fullname-error" class="error-msg">
+                <span role="img" aria-label="Error">⚠</span> Enter a full name with at least 2 characters.
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="reg-username">Username <span aria-hidden="true">*</span></label>
+              <span id="reg-username-hint" class="hint">3–50 characters (letters, numbers, ., _, -).</span>
+              <input
+                type="text"
+                id="reg-username"
+                name="username"
+                required
+                minlength="3"
+                maxlength="50"
+                pattern="[A-Za-z0-9_.-]{3,50}"
+                autocomplete="username"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                aria-describedby="reg-username-hint"
+                enterkeyhint="next"
+                data-error="reg-username-error"
+              >
+              <div id="reg-username-error" class="error-msg">
+                <span role="img" aria-label="Error">⚠</span> Username must be 3–50 valid characters.
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="reg-email">Email Address <span aria-hidden="true">*</span></label>
+              <span id="reg-email-hint" class="hint">Format: name@college.edu</span>
+              <input
+                type="email"
+                id="reg-email"
+                name="email"
+                required
+                autocomplete="email"
+                spellcheck="false"
+                aria-describedby="reg-email-hint"
+                enterkeyhint="next"
+                data-error="reg-email-error"
+              >
+              <div id="reg-email-error" class="error-msg">
+                <span role="img" aria-label="Error">⚠</span> Enter a valid email address in the format name@college.edu.
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="reg-password">New Password <span aria-hidden="true">*</span></label>
+              <span id="reg-password-hint" class="hint">At least 8 characters.</span>
+              <div class="password-wrap">
+                <input
+                  type="password"
+                  id="reg-password"
+                  name="password"
+                  required
+                  minlength="8"
+                  maxlength="128"
+                  autocomplete="new-password"
+                  aria-describedby="reg-password-hint"
+                  enterkeyhint="next"
+                  data-error="reg-password-error"
+                >
+                <button
+                  type="button"
+                  id="toggle-reg-password"
+                  class="btn-toggle-pw"
+                  aria-pressed="false"
+                  aria-label="Show password"
+                >Show</button>
+              </div>
+              <div id="reg-password-error" class="error-msg">
+                <span role="img" aria-label="Error">⚠</span> Password must be at least 8 characters long.
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="reg-tenant">College Organization <span aria-hidden="true">*</span></label>
+                <select id="reg-tenant" name="tenant_id" required data-error="reg-tenant-error"></select>
+                <div id="reg-tenant-error" class="error-msg">
+                  <span role="img" aria-label="Error">⚠</span> Select a college.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="reg-role">Account Role <span aria-hidden="true">*</span></label>
+                <select id="reg-role" name="role" required>
+                  <option value="Student" selected>Student</option>
+                  <option value="Teacher">Teacher</option>
+                  <option value="Admin">Admin</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" id="register-submit-btn" class="btn btn-primary btn-block">Create Account</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Authenticated Workspace -->
+    <section id="app-view" hidden>
+      <nav class="subnav" aria-label="Workspace sections">
+        <button type="button" class="nav-pill is-active" data-section="dashboard">Dashboard</button>
+        <button type="button" class="nav-pill" data-section="students">Student Management</button>
+        <button type="button" class="nav-pill" data-section="tenants" id="nav-tenants-btn">Tenant &amp; User Management</button>
+      </nav>
+
+      <!-- Dashboard Section -->
+      <section id="section-dashboard" class="workspace-section" aria-labelledby="dashboard-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="dashboard-heading">Dashboard</h2>
+            <p id="dashboard-subheading" class="muted"></p>
+          </div>
+          <div class="role-switcher">
+            <label for="dashboard-view-select" class="sr-only">Dashboard view</label>
+            <select id="dashboard-view-select" aria-label="Select dashboard view">
+              <option value="auto">My Role Dashboard</option>
+              <option value="admin">Admin Dashboard</option>
+              <option value="teacher">Teacher Dashboard</option>
+              <option value="student">Student Dashboard</option>
+            </select>
+            <button type="button" id="refresh-dashboard-btn" class="btn btn-secondary">Refresh</button>
+          </div>
+        </div>
+
+        <div id="dashboard-error" class="alert alert-error" role="alert" hidden></div>
+        <div id="dashboard-cards" class="stats-grid"></div>
+        <div id="dashboard-detail" class="card mt-1"></div>
+      </section>
+
+      <!-- Student Management Section -->
+      <section id="section-students" class="workspace-section" aria-labelledby="students-heading" hidden>
+        <div class="section-header">
+          <div>
+            <h2 id="students-heading">Student Records</h2>
+            <p id="students-subheading" class="muted">Manage student academic records within your college.</p>
+          </div>
+          <div class="actions-bar">
+            <button type="button" id="add-student-btn" class="btn btn-primary">+ Add Student</button>
+          </div>
+        </div>
+
+        <div class="toolbar card">
+          <search>
+            <form id="student-search-form" class="search-form">
+              <div class="search-field">
+                <label for="student-search-input" class="visually-hidden">Search students</label>
+                <input
+                  type="search"
+                  id="student-search-input"
+                  name="q"
+                  placeholder="Search by name, roll number, department, or email…"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  enterkeyhint="search"
+                >
+              </div>
+              <div id="vuln-tenant-filter-wrap" class="tenant-filter" hidden>
+                <label for="vuln-tenant-filter">Tenant ID (Cross-tenant check)</label>
+                <select id="vuln-tenant-filter" name="tenant_id">
+                  <option value="">My College</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-secondary">Search</button>
+              <button type="button" id="clear-search-btn" class="btn btn-ghost">Reset</button>
+            </form>
+          </search>
+        </div>
+
+        <div id="students-error" class="alert alert-error" role="alert" hidden></div>
+
+        <div class="card table-card">
+          <div tabindex="0" role="region" aria-labelledby="students-table-caption" class="table-wrapper">
+            <table id="students-table">
+              <caption id="students-table-caption" class="visually-hidden">College student records</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Roll No.</th>
+                  <th scope="col">Student Name</th>
+                  <th scope="col">College</th>
+                  <th scope="col">Department</th>
+                  <th scope="col">Year</th>
+                  <th scope="col">GPA</th>
+                  <th scope="col">Assigned Teacher</th>
+                  <th scope="col">Version</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="students-tbody"></tbody>
+            </table>
+          </div>
+          <p id="students-empty" class="empty-state" hidden>No student records found.</p>
+        </div>
+      </section>
+
+      <!-- Tenant & User Management Section -->
+      <section id="section-tenants" class="workspace-section" aria-labelledby="tenants-heading" hidden>
+        <div class="section-header">
+          <div>
+            <h2 id="tenants-heading">Tenant &amp; User Management</h2>
+            <p class="muted">Create college organizations, assign users to organizations, and maintain organizational isolation.</p>
+          </div>
+          <button type="button" id="refresh-tenants-btn" class="btn btn-secondary">Refresh</button>
+        </div>
+
+        <div id="tenants-error" class="alert alert-error" role="alert" hidden></div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>Create Organization</h3>
+            <form id="create-tenant-form" novalidate>
+              <div class="field">
+                <label for="tenant-name-input">College Name <span aria-hidden="true">*</span></label>
+                <input
+                  type="text"
+                  id="tenant-name-input"
+                  name="college_name"
+                  required
+                  minlength="2"
+                  maxlength="150"
+                  placeholder="e.g., LMN Engineering College"
+                  data-error="tenant-name-error"
+                >
+                <div id="tenant-name-error" class="error-msg">
+                  <span role="img" aria-label="Error">⚠</span> Enter a valid college name (2–150 characters).
+                </div>
+              </div>
+              <div class="field">
+                <label for="tenant-code-input">College Code <span aria-hidden="true">*</span></label>
+                <span id="tenant-code-hint" class="hint">2–20 uppercase letters or digits (e.g., LMN).</span>
+                <input
+                  type="text"
+                  id="tenant-code-input"
+                  name="code"
+                  required
+                  minlength="2"
+                  maxlength="20"
+                  pattern="[A-Za-z0-9]{2,20}"
+                  aria-describedby="tenant-code-hint"
+                  data-error="tenant-code-error"
+                >
+                <div id="tenant-code-error" class="error-msg">
+                  <span role="img" aria-label="Error">⚠</span> Enter 2–20 alphanumeric characters.
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Create Organization</button>
+            </form>
+
+            <h3 class="mt-2">Registered Colleges</h3>
+            <ul id="tenants-list" class="org-list"></ul>
+          </div>
+
+          <div class="card">
+            <h3>Users &amp; Organization Assignment</h3>
+            <div tabindex="0" role="region" aria-labelledby="users-table-caption" class="table-wrapper">
+              <table id="users-table">
+                <caption id="users-table-caption" class="visually-hidden">Organization users</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">User</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Organization</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="users-tbody"></tbody>
+              </table>
+            </div>
+            <p id="users-empty" class="empty-state" hidden>No users available.</p>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Student Add / Edit Modal Dialog -->
+  <dialog id="student-dialog" aria-labelledby="student-dialog-title">
+    <div class="dialog-header">
+      <h1 id="student-dialog-title">Add Student</h1>
+      <button type="button" id="student-dialog-close" class="btn btn-ghost btn-sm" aria-label="Close dialog">✕</button>
+    </div>
+    <form id="student-form" novalidate>
+      <div id="student-dialog-error" class="alert alert-error" role="alert" hidden></div>
+      <input type="hidden" id="student-id-field">
+      <input type="hidden" id="student-version-field">
+
+      <div class="field-row">
+        <div class="field">
+          <label for="stu-roll">Roll Number <span aria-hidden="true">*</span></label>
+          <input type="text" id="stu-roll" name="roll_number" required maxlength="40" autofocus data-error="stu-roll-error">
+          <div id="stu-roll-error" class="error-msg">
+            <span role="img" aria-label="Error">⚠</span> Enter a roll number.
+          </div>
+        </div>
+        <div class="field">
+          <label for="stu-name">Full Name <span aria-hidden="true">*</span></label>
+          <input type="text" id="stu-name" name="full_name" required minlength="2" maxlength="120" data-error="stu-name-error">
+          <div id="stu-name-error" class="error-msg">
+            <span role="img" aria-label="Error">⚠</span> Enter a full name.
+          </div>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="stu-email">Email <span aria-hidden="true">*</span></label>
+          <input type="email" id="stu-email" name="email" required data-error="stu-email-error">
+          <div id="stu-email-error" class="error-msg">
+            <span role="img" aria-label="Error">⚠</span> Enter a valid email address.
+          </div>
+        </div>
+        <div class="field">
+          <label for="stu-dept">Department <span aria-hidden="true">*</span></label>
+          <input type="text" id="stu-dept" name="department" required minlength="2" maxlength="100" data-error="stu-dept-error">
+          <div id="stu-dept-error" class="error-msg">
+            <span role="img" aria-label="Error">⚠</span> Enter a department.
+          </div>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="stu-year">Year (1–6) <span aria-hidden="true">*</span></label>
+          <input type="number" id="stu-year" name="year" required min="1" max="6" value="1" data-error="stu-year-error">
+          <div id="stu-year-error" class="error-msg">
+            <span role="img" aria-label="Error">⚠</span> Year must be between 1 and 6.
+          </div>
+        </div>
+        <div class="field">
+          <label for="stu-gpa">GPA (0.0–10.0) <span aria-hidden="true">*</span></label>
+          <input type="number" id="stu-gpa" name="gpa" required min="0" max="10" step="0.01" value="8.0" data-error="stu-gpa-error">
+          <div id="stu-gpa-error" class="error-msg">
+            <span role="img" aria-label="Error">⚠</span> GPA must be between 0.0 and 10.0.
+          </div>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="stu-phone">Phone</label>
+          <input type="tel" id="stu-phone" name="phone" maxlength="30">
+        </div>
+        <div class="field">
+          <label for="stu-teacher">Assigned Teacher</label>
+          <select id="stu-teacher" name="assigned_teacher_id">
+            <option value="">Unassigned</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="stu-notes">Academic Notes</label>
+        <textarea id="stu-notes" name="notes" rows="3" maxlength="1000"></textarea>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" id="student-dialog-cancel" class="btn btn-ghost">Cancel</button>
+        <button type="submit" id="student-dialog-save" class="btn btn-primary">Save Record</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete Confirmation Dialog -->
+  <dialog id="delete-dialog" aria-labelledby="delete-dialog-title">
+    <h1 id="delete-dialog-title">Delete student record?</h1>
+    <p id="delete-dialog-text" class="muted">This action permanently removes the student record from PostgreSQL.</p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+      <button type="submit" value="delete" class="btn btn-danger">Delete</button>
+    </form>
+  </dialog>
+
+  <!-- Assign User Organization / Role Dialog -->
+  <dialog id="assign-dialog" aria-labelledby="assign-dialog-title">
+    <div class="dialog-header">
+      <h1 id="assign-dialog-title">Assign Organization &amp; Role</h1>
+      <button type="button" id="assign-dialog-close" class="btn btn-ghost btn-sm" aria-label="Close dialog">✕</button>
+    </div>
+    <form id="assign-form" novalidate>
+      <input type="hidden" id="assign-user-id">
+      <p id="assign-user-summary" class="muted"></p>
+      <div class="field">
+        <label for="assign-tenant">Organization</label>
+        <select id="assign-tenant" name="tenant_id" required></select>
+      </div>
+      <div class="field">
+        <label for="assign-role">Role</label>
+        <select id="assign-role" name="role" required>
+          <option value="Student">Student</option>
+          <option value="Teacher">Teacher</option>
+          <option value="Admin">Admin</option>
+        </select>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="assign-dialog-cancel" class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Assignment</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast Notification Region -->
+  <div id="toast-region" role="region" aria-label="Notifications" class="toast-region"></div>
+  <div id="live-announcer" aria-live="polite" class="visually-hidden"></div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
