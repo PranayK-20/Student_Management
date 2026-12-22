@@ -610,8 +610,8 @@ def assign_user_organization_and_role(
     if target_role is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid role.")
 
-    target_user.tenant_id = target_tenant.id
-    target_user.role_id = target_role.id
+    target_user.tenant = target_tenant
+    target_user.role = target_role
     db.commit()
 
     refreshed = db.scalar(
