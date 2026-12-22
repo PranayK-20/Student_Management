@@ -59,6 +59,34 @@ uvicorn vulnerable_app.main:app --reload --port 8001
 
 Open `http://127.0.0.1:8000` (Secure) or `http://127.0.0.1:8001` (Vulnerable) in your browser, or view API docs at `/docs`.
 
+## Security Regression Tests
+
+Install the development dependencies and run the hardened-app regression suite. It contains 80 security-focused cases plus 21 API workflow and tenant-management cases:
+
+```powershell
+pip install -r requirements-dev.txt
+python -m pytest -m "not vulnerable and not postgres"
+```
+
+The default suite uses isolated, temporary SQLite databases and overrides each app's database dependency; it does not connect to or modify the configured development database. The optimistic-locking tests simulate competing clients by submitting a stale record version after a newer write.
+
+Four additional tests exercise truly simultaneous writes against PostgreSQL. First create a dedicated local test database whose name ends in `_test` (for example, `student_management_test`); never point this variable at your development or production database. Set `TEST_DATABASE_URL` in the environment (or local `.env`) to a URL for that database, then run:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql+psycopg://USER:PASSWORD@localhost:5432/student_management_test"
+python -m pytest -m postgres
+```
+
+The PostgreSQL fixture creates a unique temporary schema per test and drops only that schema afterward. It will refuse non-local database hosts or database names that do not end in `_test`.
+
+Run the six intentionally vulnerable comparison checks separately:
+
+```powershell
+python -m pytest -m vulnerable
+```
+
+Those checks document expected weaknesses in the vulnerable fixture; they are not hardened-build acceptance tests. To run both suites, use `python -m pytest`.
+
 ## Seeded Multi-Tenant Accounts (Password: `Password@123`)
 
 | Username | Role | College (Tenant) |
